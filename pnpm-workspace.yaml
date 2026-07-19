@@ -1,0 +1,13 @@
+packages:
+  - "."
+
+storeDir: .pnpm-store
+strictPeerDependencies: true
+confirmModulesPurge: false
+
+allowBuilds:
+  "@prisma/engines": true
+  esbuild: true
+  prisma: true
+  sharp: true
+  unrs-resolver: true

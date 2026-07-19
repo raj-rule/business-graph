@@ -1,0 +1,595 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrganisationKind {
+  COMPANY
+  ASSOCIATION
+  OTHER
+}
+
+enum OrganisationStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum MembershipState {
+  INVITED
+  ACTIVE
+  REVOKED
+}
+
+enum OrganisationRole {
+  OWNER
+  ADMIN
+  PASSPORT_EDITOR
+  OPPORTUNITY_MANAGER
+  EVENT_MANAGER
+  ANALYST
+  VIEWER
+}
+
+enum RoleScopeType {
+  ORGANISATION
+  EVENT
+}
+
+enum BusinessStatus {
+  DRAFT
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum IdentifierVerificationState {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum Visibility {
+  PUBLIC
+  RESTRICTED
+  PRIVATE
+}
+
+enum PlatformOperatorRole {
+  SUPPORT
+  VERIFICATION
+  PRIVACY
+  PLATFORM_ADMIN
+}
+
+enum OperatorGrantState {
+  ACTIVE
+  SUSPENDED
+  EXPIRED
+  REVOKED
+}
+
+enum PlatformApprovalState {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+  EXECUTED
+}
+
+enum MagicLinkPurpose {
+  SIGN_IN
+  STEP_UP
+}
+
+enum BusinessClaimMethod {
+  CORPORATE_DOMAIN
+  ORGANISER_CONFIRMED
+  MANUAL_REVIEW
+  EXISTING_OWNER_INVITE
+}
+
+enum BusinessClaimState {
+  REQUESTED
+  VERIFICATION_PENDING
+  APPROVED
+  REJECTED
+  DISPUTED
+  REVOKED
+}
+
+enum PassportPublicationState {
+  PRIVATE_DRAFT
+  READY
+  PUBLISHED
+  UNPUBLISHED
+}
+
+enum PassportRevisionState {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  SUPERSEDED
+}
+
+enum ProductOrServiceType {
+  PRODUCT
+  SERVICE
+}
+
+enum CommercialIntentStatus {
+  DRAFT
+  ACTIVE
+  EXPIRED
+  ARCHIVED
+}
+
+enum DataSubjectRequestType {
+  ACCESS
+  EXPORT
+  CORRECTION
+  RESTRICTION
+  DELETION
+}
+
+enum DataSubjectRequestState {
+  REQUESTED
+  IDENTITY_VERIFIED
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+}
+
+enum OutboxJobState {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+model User {
+  id              String    @id @default(uuid()) @db.Uuid
+  email           String    @unique @db.VarChar(320)
+  name            String?   @db.VarChar(160)
+  emailVerifiedAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  memberships          OrganisationMembership[]
+  platformGrants       PlatformOperatorGrant[]  @relation("OperatorGrantUser")
+  issuedGrants         PlatformOperatorGrant[]  @relation("OperatorGrantIssuer")
+  revokedGrants        PlatformOperatorGrant[]  @relation("OperatorGrantRevoker")
+  requestedActions     PlatformActionApproval[] @relation("PlatformActionRequester")
+  approvedActions      PlatformActionApproval[] @relation("PlatformActionApprover")
+  magicLinks           MagicLinkToken[]
+  authSessions         AuthSession[]
+  businessClaims       BusinessClaim[]          @relation("BusinessClaimClaimant")
+  reviewedClaims       BusinessClaim[]          @relation("BusinessClaimReviewer")
+  ownerConfirmations   BusinessClaim[]          @relation("BusinessClaimExistingOwner")
+  createdRevisions     PassportRevision[]       @relation("PassportRevisionCreator")
+  approvedRevisions    PassportRevision[]       @relation("PassportRevisionApprover")
+  approvedOffers       Offer[]                  @relation("OfferApprover")
+  approvedRequirements Requirement[]            @relation("RequirementApprover")
+  dataSubjectRequests  DataSubjectRequest[]
+  auditEvents          AuditEvent[]
+}
+
+model Organisation {
+  id        String             @id @default(uuid()) @db.Uuid
+  legalName String             @db.VarChar(240)
+  kind      OrganisationKind
+  status    OrganisationStatus @default(ACTIVE)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  memberships     OrganisationMembership[]
+  business        Business?
+  confirmedClaims BusinessClaim[]          @relation("BusinessClaimConfirmingOrganisation")
+  auditEvents     AuditEvent[]
+
+  @@index([status])
+}
+
+model OrganisationMembership {
+  id             String          @id @default(uuid()) @db.Uuid
+  organisationId String          @db.Uuid
+  userId         String          @db.Uuid
+  state          MembershipState @default(INVITED)
+  invitedAt      DateTime        @default(now())
+  activatedAt    DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  organisation    Organisation                 @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  user            User                         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  roleAssignments OrganisationRoleAssignment[]
+  confirmedClaims BusinessClaim[]              @relation("BusinessClaimConfirmingMembership")
+
+  @@unique([organisationId, userId])
+  @@index([userId, state])
+}
+
+model OrganisationRoleAssignment {
+  id           String           @id @default(uuid()) @db.Uuid
+  membershipId String           @db.Uuid
+  role         OrganisationRole
+  scopeType    RoleScopeType    @default(ORGANISATION)
+  scopeId      String?          @db.Uuid
+  assignedById String?          @db.Uuid
+  assignedAt   DateTime         @default(now())
+  expiresAt    DateTime?
+  revokedById  String?          @db.Uuid
+  revokedAt    DateTime?
+
+  membership OrganisationMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@unique([membershipId, role, scopeType, scopeId])
+  @@index([membershipId, revokedAt, expiresAt])
+}
+
+model Business {
+  id             String         @id @default(uuid()) @db.Uuid
+  organisationId String         @unique @db.Uuid
+  legalName      String         @db.VarChar(240)
+  displayName    String         @db.VarChar(240)
+  slug           String         @unique @db.VarChar(160)
+  websiteDomain  String?        @db.VarChar(253)
+  businessType   String?        @db.VarChar(120)
+  industry       String?        @db.VarChar(160)
+  city           String?        @db.VarChar(120)
+  state          String?        @db.VarChar(120)
+  country        String         @default("IN") @db.Char(2)
+  status         BusinessStatus @default(DRAFT)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  organisation Organisation         @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  identifiers  BusinessIdentifier[]
+  claims       BusinessClaim[]
+  passport     BusinessPassport?
+  offers       Offer[]
+  requirements Requirement[]
+  auditEvents  AuditEvent[]
+
+  @@index([status])
+  @@index([industry, city])
+}
+
+model BusinessIdentifier {
+  id                   String                      @id @default(uuid()) @db.Uuid
+  businessId           String                      @db.Uuid
+  type                 String                      @db.VarChar(80)
+  normalisationVersion Int
+  valueCiphertext      Bytes
+  encryptionKeyVersion Int
+  lookupFingerprint    Bytes
+  verificationState    IdentifierVerificationState @default(UNVERIFIED)
+  visibility           Visibility                  @default(PRIVATE)
+  createdAt            DateTime                    @default(now())
+  updatedAt            DateTime                    @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+
+  @@unique([type, lookupFingerprint])
+  @@index([businessId, type])
+}
+
+model PlatformOperatorGrant {
+  id          String               @id @default(uuid()) @db.Uuid
+  userId      String               @db.Uuid
+  role        PlatformOperatorRole
+  actionScope Json
+  state       OperatorGrantState   @default(ACTIVE)
+  issuedById  String               @db.Uuid
+  issuedAt    DateTime             @default(now())
+  expiresAt   DateTime
+  revokedById String?              @db.Uuid
+  revokedAt   DateTime?
+  reason      String               @db.VarChar(500)
+
+  user      User  @relation("OperatorGrantUser", fields: [userId], references: [id], onDelete: Restrict)
+  issuedBy  User  @relation("OperatorGrantIssuer", fields: [issuedById], references: [id], onDelete: Restrict)
+  revokedBy User? @relation("OperatorGrantRevoker", fields: [revokedById], references: [id], onDelete: Restrict)
+
+  @@index([userId, state, expiresAt])
+}
+
+model PlatformActionApproval {
+  id                   String                @id @default(uuid()) @db.Uuid
+  action               String                @db.VarChar(160)
+  targetType           String                @db.VarChar(120)
+  targetId             String                @db.Uuid
+  safeReason           String                @db.VarChar(500)
+  requesterId          String                @db.Uuid
+  requiredApproverRole PlatformOperatorRole
+  approvalExpiresAt    DateTime
+  state                PlatformApprovalState @default(PENDING)
+  approverId           String?               @db.Uuid
+  decidedAt            DateTime?
+  executedAt           DateTime?
+  executionAuditRef    String?               @db.VarChar(200)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+
+  requester User  @relation("PlatformActionRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  approver  User? @relation("PlatformActionApprover", fields: [approverId], references: [id], onDelete: Restrict)
+
+  @@index([state, approvalExpiresAt])
+  @@index([targetType, targetId])
+}
+
+model MagicLinkToken {
+  id              String           @id @default(uuid()) @db.Uuid
+  emailNormalized String           @db.VarChar(320)
+  tokenHash       String           @unique @db.Char(64)
+  purpose         MagicLinkPurpose @default(SIGN_IN)
+  userId          String?          @db.Uuid
+  requestedAt     DateTime         @default(now())
+  expiresAt       DateTime
+  consumedAt      DateTime?
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([emailNormalized, requestedAt])
+  @@index([expiresAt, consumedAt])
+}
+
+model AuthSession {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @db.Uuid
+  tokenHash      String    @unique @db.Char(64)
+  createdAt      DateTime  @default(now())
+  expiresAt      DateTime
+  lastVerifiedAt DateTime  @default(now())
+  revokedAt      DateTime?
+
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dataSubjectRequests DataSubjectRequest[]
+
+  @@index([userId, revokedAt, expiresAt])
+}
+
+model RateLimitBucket {
+  id              String    @id @default(uuid()) @db.Uuid
+  action          String    @db.VarChar(80)
+  subjectHash     String    @db.Char(64)
+  windowStartedAt DateTime
+  count           Int       @default(1)
+  blockedUntil    DateTime?
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([action, subjectHash])
+  @@index([blockedUntil])
+}
+
+model BusinessClaim {
+  id                       String              @id @default(uuid()) @db.Uuid
+  businessId               String              @db.Uuid
+  claimantUserId           String              @db.Uuid
+  claimantEmailDomain      String              @db.VarChar(253)
+  method                   BusinessClaimMethod
+  state                    BusinessClaimState  @default(REQUESTED)
+  confirmingOrganisationId String?             @db.Uuid
+  confirmingMembershipId   String?             @db.Uuid
+  existingOwnerUserId      String?             @db.Uuid
+  privateEvidence          Json?
+  reviewerId               String?             @db.Uuid
+  safeReason               String?             @db.VarChar(500)
+  requestedAt              DateTime            @default(now())
+  decidedAt                DateTime?
+  revokedAt                DateTime?
+  createdAt                DateTime            @default(now())
+  updatedAt                DateTime            @updatedAt
+
+  business               Business                @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  claimant               User                    @relation("BusinessClaimClaimant", fields: [claimantUserId], references: [id], onDelete: Restrict)
+  confirmingOrganisation Organisation?           @relation("BusinessClaimConfirmingOrganisation", fields: [confirmingOrganisationId], references: [id], onDelete: Restrict)
+  confirmingMembership   OrganisationMembership? @relation("BusinessClaimConfirmingMembership", fields: [confirmingMembershipId], references: [id], onDelete: Restrict)
+  existingOwner          User?                   @relation("BusinessClaimExistingOwner", fields: [existingOwnerUserId], references: [id], onDelete: Restrict)
+  reviewer               User?                   @relation("BusinessClaimReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([businessId, state])
+  @@index([claimantUserId, state])
+}
+
+model BusinessPassport {
+  id                        String                   @id @default(uuid()) @db.Uuid
+  businessId                String                   @unique @db.Uuid
+  currentApprovedRevisionId String?                  @unique @db.Uuid
+  publishedRevisionId       String?                  @db.Uuid
+  draftRevisionId           String?                  @unique @db.Uuid
+  publicationState          PassportPublicationState @default(PRIVATE_DRAFT)
+  completenessScore         Int                      @default(0)
+  lastReviewedAt            DateTime?
+  nextReviewAt              DateTime?
+  createdAt                 DateTime                 @default(now())
+  updatedAt                 DateTime                 @updatedAt
+
+  business                Business           @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  revisions               PassportRevision[] @relation("PassportRevisions")
+  currentApprovedRevision PassportRevision?  @relation("CurrentApprovedRevision", fields: [currentApprovedRevisionId], references: [id], onDelete: SetNull)
+  publishedRevision       PassportRevision?  @relation("PublishedRevision", fields: [publishedRevisionId], references: [id], onDelete: SetNull)
+  draftRevision           PassportRevision?  @relation("DraftRevision", fields: [draftRevisionId], references: [id], onDelete: SetNull)
+}
+
+model PassportRevision {
+  id                 String                @id @default(uuid()) @db.Uuid
+  passportId         String                @db.Uuid
+  revisionNumber     Int
+  state              PassportRevisionState @default(DRAFT)
+  headline           String?               @db.VarChar(200)
+  summary            String?               @db.Text
+  websiteUrl         String?               @db.VarChar(500)
+  overviewVisibility Visibility            @default(PRIVATE)
+  createdById        String                @db.Uuid
+  approvedById       String?               @db.Uuid
+  approvedAt         DateTime?
+  structuredSnapshot Json?
+  checksum           String?               @db.Char(64)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  passport              BusinessPassport              @relation("PassportRevisions", fields: [passportId], references: [id], onDelete: Cascade)
+  currentForPassport    BusinessPassport?             @relation("CurrentApprovedRevision")
+  publishedForPassports BusinessPassport[]            @relation("PublishedRevision")
+  draftForPassport      BusinessPassport?             @relation("DraftRevision")
+  createdBy             User                          @relation("PassportRevisionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  approvedBy            User?                         @relation("PassportRevisionApprover", fields: [approvedById], references: [id], onDelete: Restrict)
+  capabilities          Capability[]
+  productsOrServices    ProductOrService[]
+  selectedOffers        PassportRevisionOffer[]
+  selectedRequirements  PassportRevisionRequirement[]
+
+  @@unique([passportId, revisionNumber])
+  @@index([passportId, state])
+}
+
+model Capability {
+  id                String     @id @default(uuid()) @db.Uuid
+  revisionId        String     @db.Uuid
+  name              String     @db.VarChar(180)
+  description       String?    @db.Text
+  categories        String[]
+  industriesServed  String[]
+  capacityStatement String?    @db.VarChar(500)
+  visibility        Visibility @default(PRIVATE)
+  freshAsOf         DateTime?
+
+  revision PassportRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  @@index([revisionId, visibility])
+}
+
+model ProductOrService {
+  id          String               @id @default(uuid()) @db.Uuid
+  revisionId  String               @db.Uuid
+  type        ProductOrServiceType
+  name        String               @db.VarChar(180)
+  description String?              @db.Text
+  category    String?              @db.VarChar(160)
+  visibility  Visibility           @default(PRIVATE)
+  freshAsOf   DateTime?
+
+  revision PassportRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  @@index([revisionId, visibility])
+}
+
+model Offer {
+  id           String                 @id @default(uuid()) @db.Uuid
+  businessId   String                 @db.Uuid
+  type         String                 @db.VarChar(120)
+  description  String                 @db.Text
+  geography    String?                @db.VarChar(200)
+  validFrom    DateTime?
+  validUntil   DateTime?
+  status       CommercialIntentStatus @default(DRAFT)
+  visibility   Visibility             @default(PRIVATE)
+  approvedById String?                @db.Uuid
+  approvedAt   DateTime?
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  business   Business                @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  approvedBy User?                   @relation("OfferApprover", fields: [approvedById], references: [id], onDelete: Restrict)
+  revisions  PassportRevisionOffer[]
+
+  @@index([businessId, status, visibility])
+}
+
+model PassportRevisionOffer {
+  revisionId String @db.Uuid
+  offerId    String @db.Uuid
+
+  revision PassportRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  offer    Offer            @relation(fields: [offerId], references: [id], onDelete: Restrict)
+
+  @@id([revisionId, offerId])
+}
+
+model Requirement {
+  id           String                 @id @default(uuid()) @db.Uuid
+  businessId   String                 @db.Uuid
+  type         String                 @db.VarChar(120)
+  description  String                 @db.Text
+  geography    String?                @db.VarChar(200)
+  validFrom    DateTime?
+  validUntil   DateTime?
+  status       CommercialIntentStatus @default(DRAFT)
+  visibility   Visibility             @default(PRIVATE)
+  approvedById String?                @db.Uuid
+  approvedAt   DateTime?
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  business   Business                      @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  approvedBy User?                         @relation("RequirementApprover", fields: [approvedById], references: [id], onDelete: Restrict)
+  revisions  PassportRevisionRequirement[]
+
+  @@index([businessId, status, visibility])
+}
+
+model PassportRevisionRequirement {
+  revisionId    String @db.Uuid
+  requirementId String @db.Uuid
+
+  revision    PassportRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  requirement Requirement      @relation(fields: [requirementId], references: [id], onDelete: Restrict)
+
+  @@id([revisionId, requirementId])
+}
+
+model DataSubjectRequest {
+  id                String                  @id @default(uuid()) @db.Uuid
+  userId            String                  @db.Uuid
+  verifiedSessionId String                  @db.Uuid
+  type              DataSubjectRequestType
+  state             DataSubjectRequestState @default(IDENTITY_VERIFIED)
+  details           Json?
+  requestedAt       DateTime                @default(now())
+  completedAt       DateTime?
+
+  user            User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  verifiedSession AuthSession @relation(fields: [verifiedSessionId], references: [id], onDelete: Restrict)
+
+  @@index([userId, state])
+}
+
+model AuditEvent {
+  id             String   @id @default(uuid()) @db.Uuid
+  actorUserId    String?  @db.Uuid
+  organisationId String?  @db.Uuid
+  businessId     String?  @db.Uuid
+  action         String   @db.VarChar(160)
+  targetType     String   @db.VarChar(120)
+  targetId       String   @db.VarChar(160)
+  safeMetadata   Json?
+  createdAt      DateTime @default(now())
+
+  actorUser    User?         @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  organisation Organisation? @relation(fields: [organisationId], references: [id], onDelete: SetNull)
+  business     Business?     @relation(fields: [businessId], references: [id], onDelete: SetNull)
+
+  @@index([targetType, targetId, createdAt])
+  @@index([organisationId, createdAt])
+}
+
+model OutboxJob {
+  id             String         @id @default(uuid()) @db.Uuid
+  type           String         @db.VarChar(120)
+  idempotencyKey String         @unique @db.VarChar(240)
+  payload        Json
+  state          OutboxJobState @default(PENDING)
+  attempts       Int            @default(0)
+  availableAt    DateTime       @default(now())
+  createdAt      DateTime       @default(now())
+  completedAt    DateTime?
+
+  @@index([state, availableAt])
+}

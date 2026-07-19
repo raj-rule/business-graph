@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js
+.next/
+out/
+
+# generated code
+src/generated/prisma/
+test-results/
+playwright-report/
+coverage/
+
+# environment and local secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# local services and tooling
+.minio/
+*.log
+*.tsbuildinfo
+
+# operating systems and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,10 @@
+.next
+node_modules
+.pnpm-store
+src/generated/prisma
+pnpm-lock.yaml
+playwright-report
+test-results
+agent.md
+PROTOTYPE_DEVELOPMENT_PLAN.md
+TEST_COVERAGE_PLAN.md

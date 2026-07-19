@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: business_graph_test
+          POSTGRES_USER: business_graph
+          POSTGRES_PASSWORD: business_graph
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U business_graph -d business_graph_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://business_graph:business_graph@localhost:5432/business_graph_test?schema=public
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      EMAIL_PROVIDER: fake
+      EXTRACTION_PROVIDER: fake
+      ALLOW_PRODUCTION_DOCUMENTS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - run: pnpm db:validate
+      - run: pnpm db:deploy
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm test:e2e:install:ci
+      - run: pnpm test:e2e
