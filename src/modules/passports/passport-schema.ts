@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { profileThemeInputSchema } from "@/modules/commercial-profile-theme/profile-theme";
+
 const visibility = z.enum(["PUBLIC", "RESTRICTED", "PRIVATE"]);
 const optionalText = (maximum: number) =>
   z
@@ -10,6 +12,7 @@ const optionalText = (maximum: number) =>
     .transform((value) => value || undefined);
 
 export const passportDraftSchema = z.object({
+  presentationTheme: profileThemeInputSchema.nullable().optional(),
   headline: optionalText(200),
   summary: optionalText(5_000),
   websiteUrl: z

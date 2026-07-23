@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import type { ProfileThemeInput } from "@/modules/commercial-profile-theme/profile-theme";
+
 type Visibility = "PUBLIC" | "RESTRICTED" | "PRIVATE";
 type Draft = {
   revisionNumber: number;
@@ -11,6 +13,7 @@ type Draft = {
   headline: string;
   summary: string;
   websiteUrl: string;
+  presentationTheme: ProfileThemeInput | null;
   overviewVisibility: Visibility;
   capabilities: Array<{
     name: string;
@@ -53,6 +56,11 @@ type Props = {
   draft: Draft | null;
   currentApprovedRevision: number | null;
   revisions: Array<{ id: string; revisionNumber: number; state: string }>;
+  evidenceSummary: {
+    sourceCount: number;
+    proposalCount: number;
+    pendingProposalCount: number;
+  };
 };
 
 const emptyCapability: Draft["capabilities"][number] = {
@@ -129,11 +137,15 @@ export function PassportWorkspace(props: Props) {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-3xl border border-[var(--line)] bg-white p-6">
+      <OwnerWorkflowRail {...props} />
+      <section
+        className="rounded-3xl border border-[var(--line)] bg-white p-6"
+        id="profile-editor"
+      >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs font-semibold tracking-[0.12em] text-[var(--muted)] uppercase">
-              Passport status
+              Commercial Profile status
             </p>
             <h2 className="mt-2 text-2xl font-semibold">
               {props.publicationState?.toLowerCase().replaceAll("_", " ") ??
@@ -150,7 +162,7 @@ export function PassportWorkspace(props: Props) {
                 className="rounded-xl border border-[var(--line)] px-4 py-2 text-sm font-semibold"
                 href={`/businesses/${props.slug}`}
               >
-                View public Passport
+                View public Commercial Profile
               </Link>
             ) : null}
             {!draft ? (
@@ -162,7 +174,7 @@ export function PassportWorkspace(props: Props) {
               >
                 {props.currentApprovedRevision
                   ? "Create revision"
-                  : "Start Passport"}
+                  : "Start Commercial Profile"}
               </button>
             ) : null}
             {draft?.state === "DRAFT" ? (
@@ -226,7 +238,7 @@ export function PassportWorkspace(props: Props) {
                 onClick={() => workflow("publish")}
                 type="button"
               >
-                Publish Passport
+                Publish Commercial Profile
               </button>
             ) : null}
           </div>
@@ -244,7 +256,7 @@ export function PassportWorkspace(props: Props) {
           <section className="rounded-3xl border border-[var(--line)] bg-white p-6">
             <SectionHeading
               title={`Overview · revision ${draft.revisionNumber}`}
-              description="Only PUBLIC fields can appear on the shareable Passport."
+              description="Only PUBLIC fields can appear on the shareable Commercial Profile."
             />
             <div className="mt-5 grid gap-4">
               <Field
@@ -499,6 +511,153 @@ export function PassportWorkspace(props: Props) {
     ) as Draft[K];
     setDraft({ ...draft!, [key]: items });
   }
+}
+
+function OwnerWorkflowRail(props: Props) {
+  const published = props.publicationState === "PUBLISHED";
+  const hasDraft = Boolean(props.draft);
+  const hasEvidence = props.evidenceSummary.sourceCount > 0;
+  const evidenceReviewed =
+    hasEvidence && props.evidenceSummary.pendingProposalCount === 0;
+  const profileReady =
+    props.completenessScore >= 70 || Boolean(props.currentApprovedRevision);
+  const steps = [
+    {
+      number: "01",
+      label: "Workspace",
+      description: "Identity verified",
+      state: "complete" as const,
+      href: "#profile-editor",
+    },
+    {
+      number: "02",
+      label: "Evidence",
+      description: hasEvidence
+        ? `${props.evidenceSummary.sourceCount} source${props.evidenceSummary.sourceCount === 1 ? "" : "s"} · ${props.evidenceSummary.pendingProposalCount} to review`
+        : "Add a website or document",
+      state: evidenceReviewed ? ("complete" as const) : ("current" as const),
+      href: "#evidence-review",
+    },
+    {
+      number: "03",
+      label: "Commercial Profile",
+      description: hasDraft
+        ? `${props.completenessScore}% complete · edit the record`
+        : "Create the first private draft",
+      state: profileReady ? ("complete" as const) : ("current" as const),
+      href: "#profile-editor",
+    },
+    {
+      number: "04",
+      label: "Customise",
+      description: "Shape the public presentation",
+      state: hasDraft ? ("next" as const) : ("locked" as const),
+      href: `/design/m2-5/customizer?businessId=${props.businessId}`,
+    },
+    {
+      number: "05",
+      label: "Preview",
+      description: published
+        ? "Open the live projection"
+        : hasDraft
+          ? "Review the private draft projection"
+          : "Available after a draft exists",
+      state: published
+        ? ("complete" as const)
+        : hasDraft
+          ? ("next" as const)
+          : ("locked" as const),
+      href: published
+        ? `/businesses/${props.slug}`
+        : hasDraft
+          ? `/design/m2-5/customizer?businessId=${props.businessId}&mode=preview`
+          : undefined,
+    },
+    {
+      number: "06",
+      label: "Approve & publish",
+      description: published
+        ? "Profile is discoverable"
+        : props.draft?.state === "IN_REVIEW"
+          ? "Review the submitted revision"
+          : "Owner-controlled final step",
+      state: published
+        ? ("complete" as const)
+        : props.draft?.state === "IN_REVIEW"
+          ? ("current" as const)
+          : ("locked" as const),
+      href: "#profile-editor",
+    },
+  ];
+  const completed = steps.filter((step) => step.state === "complete").length;
+
+  return (
+    <section
+      aria-label="Commercial Profile owner workflow"
+      className="overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--ink)] text-white"
+      data-owner-workflow
+    >
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/15 px-5 py-5 sm:px-7">
+        <div>
+          <p className="text-[11px] font-semibold tracking-[0.16em] text-[var(--accent-soft)] uppercase">
+            Gate 5 · owner path
+          </p>
+          <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">
+            Turn company material into a trusted public record.
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-white/65">
+            Work privately, make the decision signal clear, then publish only
+            after an authorised owner approves the complete revision.
+          </p>
+        </div>
+        <div className="min-w-28 text-right">
+          <span className="text-xs text-white/55">Path progress</span>
+          <strong className="mt-1 block text-2xl">{completed}/6</strong>
+        </div>
+      </div>
+      <ol className="grid divide-y divide-white/10 sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:grid-cols-6">
+        {steps.map((step) => {
+          const content = (
+            <>
+              <span
+                className={`grid h-8 w-8 place-items-center rounded-full border text-[11px] font-bold ${
+                  step.state === "complete"
+                    ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                    : step.state === "current" || step.state === "next"
+                      ? "border-white/70 bg-white/10 text-white"
+                      : "border-white/20 text-white/45"
+                }`}
+              >
+                {step.number}
+              </span>
+              <span className="mt-4 block text-sm font-semibold">
+                {step.label}
+              </span>
+              <span className="mt-1 block text-xs leading-5 text-white/55">
+                {step.description}
+              </span>
+            </>
+          );
+          return (
+            <li className="min-h-36 px-5 py-5 sm:px-4" key={step.number}>
+              {step.href ? (
+                <a
+                  className="block rounded-2xl outline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  href={step.href}
+                >
+                  {content}
+                </a>
+              ) : (
+                <div aria-disabled="true" className="opacity-70">
+                  {content}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
 }
 
 function IntentSection({

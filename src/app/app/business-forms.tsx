@@ -1,7 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
+
+const emptySubscribe = () => () => undefined;
 
 async function readResult(response: Response) {
   return (await response.json()) as {
@@ -13,6 +15,7 @@ async function readResult(response: Response) {
 
 export function CreateBusinessForm() {
   const router = useRouter();
+  const hydrated = useHydrated();
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -58,7 +61,7 @@ export function CreateBusinessForm() {
       <div className="flex items-end">
         <button
           className="w-full rounded-xl bg-[var(--accent)] px-4 py-3 font-semibold text-white disabled:opacity-60"
-          disabled={pending}
+          disabled={!hydrated || pending}
           type="submit"
         >
           {pending ? "Creating…" : "Create company workspace"}
@@ -75,6 +78,7 @@ export function CreateBusinessForm() {
 }
 
 export function ClaimBusinessForm() {
+  const hydrated = useHydrated();
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -102,12 +106,12 @@ export function ClaimBusinessForm() {
       <input
         className="min-w-0 flex-1 rounded-xl border border-[var(--line)] bg-white px-4 py-3"
         name="slug"
-        placeholder="Company Passport slug"
+        placeholder="Commercial Profile slug"
         required
       />
       <button
         className="rounded-xl border border-[var(--accent)] px-5 py-3 font-semibold text-[var(--accent)] disabled:opacity-60"
-        disabled={pending}
+        disabled={!hydrated || pending}
         type="submit"
       >
         {pending ? "Submitting…" : "Claim existing company"}
@@ -119,6 +123,14 @@ export function ClaimBusinessForm() {
         {message}
       </span>
     </form>
+  );
+}
+
+function useHydrated() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
   );
 }
 

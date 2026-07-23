@@ -15,9 +15,9 @@ export default async function WorkspacePage() {
   const businesses = await listActorBusinesses(actor);
 
   return (
-    <main className="min-h-screen bg-[var(--surface)] px-5 py-6 text-[var(--ink)] sm:px-8">
+    <main className="min-h-screen bg-[var(--surface)] px-4 py-4 text-[var(--ink)] sm:px-6">
       <div className="mx-auto max-w-6xl">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--line)] pb-5">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-3">
           <div>
             <Link
               className="text-sm font-semibold tracking-[0.12em] uppercase"
@@ -39,12 +39,12 @@ export default async function WorkspacePage() {
           </form>
         </header>
 
-        <section className="py-10">
+        <section className="py-7">
           <p className="text-sm font-semibold text-[var(--accent)]">
             Company workspace
           </p>
-          <h1 className="mt-2 text-4xl font-semibold tracking-[-0.04em]">
-            Build and control your reusable Passport.
+          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em]">
+            Build and control your reusable Commercial Profile.
           </h1>
           <p className="mt-3 max-w-2xl text-[var(--muted)]">
             Draft information stays private. Publishing requires a recently
@@ -53,10 +53,10 @@ export default async function WorkspacePage() {
         </section>
 
         {businesses.length ? (
-          <section className="grid gap-5 md:grid-cols-2">
+          <section className="grid gap-3 md:grid-cols-2">
             {businesses.map((business) => (
               <article
-                className="rounded-3xl border border-[var(--line)] bg-white p-6"
+                className="rounded-2xl border border-[var(--line)] bg-white p-4"
                 key={business.id}
               >
                 <div className="flex items-start justify-between gap-4">
@@ -77,7 +77,7 @@ export default async function WorkspacePage() {
                       .replaceAll("_", " ") ?? "not started"}
                   </span>
                 </div>
-                <div className="mt-7 flex items-center justify-between">
+                <div className="mt-5 flex items-center justify-between">
                   <span className="text-sm text-[var(--muted)]">
                     {business.passport?.completenessScore ?? 0}% complete
                   </span>
@@ -85,14 +85,14 @@ export default async function WorkspacePage() {
                     className="rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white"
                     href={`/app/businesses/${business.id}/passport`}
                   >
-                    Open Passport
+                    Open Commercial Profile
                   </Link>
                 </div>
               </article>
             ))}
           </section>
         ) : (
-          <section className="rounded-3xl border border-[var(--line)] bg-white p-6 sm:p-8">
+          <section className="rounded-2xl border border-[var(--line)] bg-white p-4 sm:p-6">
             <h2 className="text-2xl font-semibold">
               Create your first company workspace
             </h2>
@@ -104,7 +104,7 @@ export default async function WorkspacePage() {
           </section>
         )}
 
-        <section className="mt-8 rounded-3xl border border-[var(--line)] bg-white p-6">
+        <section className="mt-5 rounded-2xl border border-[var(--line)] bg-white p-4">
           <h2 className="text-lg font-semibold">Claim a pre-drafted company</h2>
           <p className="mt-1 mb-4 text-sm text-[var(--muted)]">
             Use the final part of its Business Graph URL. Existing owners and
@@ -113,7 +113,7 @@ export default async function WorkspacePage() {
           <ClaimBusinessForm />
         </section>
 
-        <section className="mt-8 rounded-3xl border border-[var(--line)] bg-white p-6">
+        <section className="mt-5 rounded-2xl border border-[var(--line)] bg-white p-4">
           <h2 className="text-lg font-semibold">Your data rights</h2>
           <p className="mt-1 mb-4 text-sm text-[var(--muted)]">
             Create a verified access, export, correction, restriction or

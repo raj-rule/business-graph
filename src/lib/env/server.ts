@@ -18,6 +18,11 @@ const serverEnvironmentSchema = z.object({
     .min(24)
     .default("development-auth-pepper-change-me"),
   EXTRACTION_PROVIDER: z.enum(["fake"]).default("fake"),
+  PRIVATE_STORAGE_PATH: z.string().min(1).default(".private-storage"),
+  PROVIDER_PROCESSING_APPROVED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
   ALLOW_PRODUCTION_DOCUMENTS: z
     .enum(["true", "false"])
     .default("false")
@@ -42,4 +47,18 @@ export function assertProductionSecrets(): void {
   ) {
     throw new Error("AUTH_TOKEN_PEPPER must be configured in production");
   }
+}
+
+export function productionDocumentIngestionAllowed(): boolean {
+  return evaluateProductionDocumentGate(
+    serverEnvironment.ALLOW_PRODUCTION_DOCUMENTS,
+    serverEnvironment.PROVIDER_PROCESSING_APPROVED,
+  );
+}
+
+export function evaluateProductionDocumentGate(
+  documentsApproved: boolean,
+  providerProcessingApproved: boolean,
+): boolean {
+  return documentsApproved && providerProcessingApproved;
 }

@@ -7,6 +7,7 @@ import {
   RecentVerificationRequiredError,
 } from "@/lib/authorization/permissions";
 import { RateLimitExceededError } from "@/lib/security/rate-limit";
+import { IngestionInputError } from "@/modules/ingestion/ingestion-service";
 
 export function apiErrorResponse(error: unknown) {
   if (error instanceof AuthenticationRequiredError) {
@@ -26,6 +27,9 @@ export function apiErrorResponse(error: unknown) {
         headers: { "Retry-After": String(error.retryAfterSeconds) },
       },
     );
+  }
+  if (error instanceof IngestionInputError) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
   }
   if (error instanceof ZodError) {
     return NextResponse.json(

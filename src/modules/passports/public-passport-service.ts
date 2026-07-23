@@ -42,7 +42,12 @@ export async function findPublicPassportBySlug(
         overviewVisibility: "PUBLIC",
         state: { in: ["APPROVED", "SUPERSEDED"] },
       },
-      select: { headline: true, summary: true, websiteUrl: true },
+      select: {
+        headline: true,
+        summary: true,
+        websiteUrl: true,
+        presentationTheme: true,
+      },
     }),
     prisma.capability.findMany({
       where: { revisionId, visibility: "PUBLIC" },

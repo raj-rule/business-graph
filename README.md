@@ -1,20 +1,20 @@
 # Business Graph
 
-Business Graph is a Passport-first commercial relationship platform. A company creates and controls one reusable Business Passport, uses it across exhibitions and direct discovery, receives structured commercial opportunities, and preserves relationship context after the event ends.
+Business Graph is a Commercial Profile-first relationship platform. A company creates and controls one reusable Commercial Profile, uses it across exhibitions and direct discovery, receives structured commercial opportunities, and preserves relationship context after the event ends.
 
 The full product definition is in `agent.md`. Engineering scope and sequencing are in `PROTOTYPE_DEVELOPMENT_PLAN.md`.
 
 ## Current State
 
-Milestone 0 and the executable Passport core of Milestone 1 are implemented:
+Milestones 0 and 1 plus the local/fake-provider Milestone 2 ingestion workflow are implemented:
 
 - Next.js App Router with TypeScript and Tailwind CSS
 - PostgreSQL and Prisma 7 schema foundation
 - modular `src/modules` and infrastructure `src/lib` boundaries
 - liveness and database-readiness endpoints
 - structured privacy-safe logger
-- fake private object-storage adapter
-- versioned job-envelope contract
+- private filesystem storage behind a typed adapter
+- leased PostgreSQL jobs with retry, backoff, and dead-letter handling
 - Vitest, Playwright, ESLint, Prettier, and CI
 - initial Organisation, membership, Business, protected identifier, and platform-operator schema
 - generated and applied `foundation` migration with an idempotent development seed
@@ -23,12 +23,17 @@ Milestone 0 and the executable Passport core of Milestone 1 are implemented:
 - typed organisation and platform-operator authorisation boundaries
 - corporate-domain, existing-owner, and manual-review Business claim policy
 - verified user privacy-request intake
-- typed Passport editor for overview, capabilities, products, services, offers, and requirements
+- typed Commercial Profile editor for overview, capabilities, products, services, offers, and requirements
 - immutable checksummed approval revisions with separate publication
-- allowlisted public Passport projection, stable URL, and generated QR code
+- allowlisted public Commercial Profile projection, stable URL, and generated QR code
 - revision and rollback-draft workflow with protected audit events
+- private website and demonstration-document intake with quotas and throttling
+- HTTPS website ingestion with private-network and redirect protection
+- fake malware scanning, text extraction, structured proposals, and conflict states
+- field-level provenance, confidence, source excerpts, and mobile owner decisions
+- draft-only proposal acceptance; extraction has no publication path
 
-Real email delivery, membership invitations, operator administration screens, ingestion/extraction, search, opportunities, events, and dashboards are not implemented yet. The fake email provider exposes a development-only sign-in link in the interface.
+Real email delivery, production object storage/scanning/extraction providers, PDF text extraction, membership invitations, operator administration screens, search, opportunities, events, and dashboards are not implemented yet. The fake email provider exposes a development-only sign-in link in the interface. The R0 field gate remains closed until the approvals in `docs/R0_FIELD_RELEASE_CHECKLIST.md` are completed.
 
 ## Requirements
 
@@ -45,6 +50,7 @@ pnpm.cmd db:generate
 pnpm.cmd db:deploy
 pnpm.cmd db:seed
 pnpm.cmd dev
+pnpm.cmd worker
 ```
 
 Open `http://localhost:3000`. Liveness is at `/api/health`; database readiness is at `/api/ready`.
@@ -71,9 +77,11 @@ pnpm.cmd test:e2e
 
 - `.env.local` is ignored and contains development-only values.
 - Private document ingestion is disabled by `ALLOW_PRODUCTION_DOCUMENTS=false`.
+- Enabling real documents also requires `PROVIDER_PROCESSING_APPROVED=true`; either switch alone has no effect.
+- Demonstration uploads are visibly labelled, private, and allowed to exercise the local workflow while that gate is closed.
 - Email and extraction use fake providers.
 - Magic-link responses never reveal whether an account already exists. The raw token is never stored.
-- Public Passport queries select only approved PUBLIC fields and never load drafts, contacts, identifiers, or restricted/private content.
+- Public Commercial Profile queries select only approved PUBLIC fields and never load drafts, contacts, identifiers, or restricted/private content.
 - No platform-operator grant is seeded.
 - Dependency build scripts are deny-by-default and explicitly allowlisted in `pnpm-workspace.yaml`.
 - The development seed refuses to run when `NODE_ENV=production`.

@@ -1,7 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { CSSProperties } from "react";
 
+import {
+  allProfileThemeCapabilities,
+  compileProfileTheme,
+  defaultProfileTheme,
+  profileThemeInputSchema,
+} from "@/modules/commercial-profile-theme/profile-theme";
 import { findPublicPassportBySlug } from "@/modules/passports/public-passport-service";
 
 export default async function PublicPassportPage({
@@ -19,10 +26,31 @@ export default async function PublicPassportPage({
   ]
     .filter(Boolean)
     .join(", ");
+  const parsedTheme = profileThemeInputSchema.safeParse(
+    passport.overview?.presentationTheme,
+  );
+  const compiledTheme = compileProfileTheme(
+    parsedTheme.success ? parsedTheme.data : defaultProfileTheme,
+    new Set(allProfileThemeCapabilities),
+  );
+  const publicVariables = {
+    ...compiledTheme.cssVariables,
+    "--accent": compiledTheme.cssVariables["--cp-brand-action"],
+    "--accent-soft": compiledTheme.cssVariables["--cp-brand-soft"],
+    "--surface": compiledTheme.cssVariables["--cp-canvas"],
+    "--line": compiledTheme.cssVariables["--cp-line"],
+    "--ink": compiledTheme.cssVariables["--cp-ink"],
+  } as CSSProperties;
   return (
-    <main className="min-h-screen bg-[var(--surface)] text-[var(--ink)]">
-      <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
-        <header className="flex items-center justify-between border-b border-[var(--line)] pb-5">
+    <main
+      className="min-h-screen bg-[var(--surface)] text-[var(--ink)]"
+      data-card-shape={
+        parsedTheme.success ? parsedTheme.data.cardShape : "SOFT"
+      }
+      style={publicVariables}
+    >
+      <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+        <header className="flex items-center justify-between border-b border-[var(--line)] pb-3">
           <Link
             className="text-sm font-semibold tracking-[0.12em] uppercase"
             href="/"
@@ -30,30 +58,30 @@ export default async function PublicPassportPage({
             Business Graph
           </Link>
           <span className="rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent)]">
-            Owner-approved Passport
+            Owner-approved Commercial Profile
           </span>
         </header>
-        <section className="grid gap-8 py-12 lg:grid-cols-[1fr_260px]">
+        <section className="grid gap-6 py-8 lg:grid-cols-[1fr_240px]">
           <div>
             <p className="text-sm font-semibold text-[var(--accent)]">
               {[passport.business.businessType, passport.business.industry]
                 .filter(Boolean)
                 .join(" · ")}
             </p>
-            <h1 className="mt-3 text-5xl font-semibold tracking-[-0.045em] sm:text-7xl">
+            <h1 className="mt-2 text-4xl font-semibold tracking-[-0.045em] sm:text-6xl">
               {passport.business.displayName}
             </h1>
             {passport.overview?.headline ? (
-              <p className="mt-6 max-w-3xl text-2xl leading-9">
+              <p className="mt-4 max-w-3xl text-xl leading-8">
                 {passport.overview.headline}
               </p>
             ) : null}
             {passport.overview?.summary ? (
-              <p className="mt-5 max-w-3xl leading-7 text-[var(--muted)]">
+              <p className="mt-3 max-w-3xl leading-6 text-[var(--muted)]">
                 {passport.overview.summary}
               </p>
             ) : null}
-            <div className="mt-6 flex flex-wrap gap-3 text-sm text-[var(--muted)]">
+            <div className="mt-4 flex flex-wrap gap-2 text-sm text-[var(--muted)]">
               {location ? <span>{location}</span> : null}
               {passport.overview?.websiteUrl ? (
                 <a
@@ -67,7 +95,7 @@ export default async function PublicPassportPage({
               ) : null}
             </div>
           </div>
-          <aside className="rounded-3xl border border-[var(--line)] bg-white p-5 text-center">
+          <aside className="rounded-2xl border border-[var(--line)] bg-white p-4 text-center">
             <Image
               alt={`QR code for ${passport.business.displayName}`}
               className="mx-auto"
@@ -77,7 +105,7 @@ export default async function PublicPassportPage({
               width={220}
             />
             <p className="mt-3 text-sm font-semibold">
-              Share this permanent Passport
+              Share this Commercial Profile
             </p>
             <p className="mt-1 text-xs text-[var(--muted)]">
               Reusable during and between exhibitions
@@ -162,10 +190,10 @@ function PublicSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="border-t border-[var(--line)] py-10">
-      <h2 className="text-2xl font-semibold">{title}</h2>
+    <section className="border-t border-[var(--line)] py-7">
+      <h2 className="text-xl font-semibold">{title}</h2>
       {hasItems ? (
-        <div className="mt-5 grid gap-4 md:grid-cols-2">{children}</div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">{children}</div>
       ) : (
         <p className="mt-3 text-sm text-[var(--muted)]">{empty}</p>
       )}

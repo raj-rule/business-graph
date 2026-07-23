@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("a verified corporate owner creates, approves and publishes a Passport", async ({
+test("a verified corporate owner creates, approves and publishes a Commercial Profile", async ({
   page,
 }, testInfo) => {
   const suffix = `${testInfo.project.name.replace(/[^a-z]/g, "")}-${Date.now()}`;
@@ -26,8 +26,16 @@ test("a verified corporate owner creates, approves and publishes a Passport", as
   await page.getByLabel("State").fill("Delhi");
   await page.getByRole("button", { name: "Create company workspace" }).click();
   await expect(page).toHaveURL(/\/app\/businesses\/.+\/passport/);
+  const workflow = page.locator("[data-owner-workflow]");
+  await expect(workflow).toBeVisible();
+  await expect(
+    workflow.getByText("Turn company material into a trusted public record."),
+  ).toBeVisible();
+  await expect(
+    workflow.getByRole("link", { name: /Customise/ }),
+  ).toHaveAttribute("href", /\/design\/m2-5\/customizer\?businessId=/);
 
-  await page.getByRole("button", { name: "Start Passport" }).click();
+  await page.getByRole("button", { name: "Start Commercial Profile" }).click();
   await expect(
     page.getByRole("heading", { name: /Overview · revision 1/ }),
   ).toBeVisible();
@@ -60,13 +68,17 @@ test("a verified corporate owner creates, approves and publishes a Passport", as
   ).toBeVisible();
   await page.getByRole("button", { name: "Approve revision" }).click();
   await expect(
-    page.getByRole("button", { name: "Publish Passport" }),
+    page.getByRole("button", { name: "Publish Commercial Profile" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Publish Passport" }).click();
+  await page
+    .getByRole("button", { name: "Publish Commercial Profile" })
+    .click();
   await expect(
-    page.getByRole("link", { name: "View public Passport" }),
+    page.getByRole("link", { name: "View public Commercial Profile" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "View public Passport" }).click();
+  await page
+    .getByRole("link", { name: "View public Commercial Profile" })
+    .click();
   await expect(page.getByRole("heading", { name: companyName })).toBeVisible();
   await expect(page.getByText("Factory automation integration")).toBeVisible();
   await expect(page.getByAltText(`QR code for ${companyName}`)).toBeVisible();

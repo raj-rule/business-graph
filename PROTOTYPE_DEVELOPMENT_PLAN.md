@@ -6,11 +6,11 @@ Product brief: `agent.md`
 
 ## 1. Outcome
 
-Build the complete Passport-first prototype described in `agent.md` and release it progressively to real companies.
+Build the complete Commercial Profile-first prototype described in `agent.md` and release it progressively to real companies.
 
 The system must treat a company as a permanent network entity. Exhibitions are the first go-to-market channel and an event-specific activation context. They must never become the parent of the business identity.
 
-The complete prototype is successful when a company can create or approve one reusable Passport, participate in multiple contexts without re-entering its information, remain discoverable between events, receive structured commercial opportunities, and manage the resulting relationships with clear consent and history.
+The complete prototype is successful when a company can create or approve one reusable Commercial Profile, participate in multiple contexts without re-entering its information, remain discoverable between events, receive structured commercial opportunities, and manage the resulting relationships with clear consent and history.
 
 ### 1.1 Current Workspace State
 
@@ -20,14 +20,14 @@ The workspace currently contains the reviewed product brief and planning artifac
 
 These decisions are not open during scaffolding:
 
-1. Product architecture is Passport-first.
+1. Product architecture is Commercial Profile-first.
 2. Exhibitions are the initial go-to-market entry gate, not the product boundary.
 3. Full requested scope is preserved.
 4. Delivery is progressive so real users can enter before every feature is finished.
 5. The application is a modular monolith.
 6. The web experience is mobile-first and does not require an app installation.
-7. A global `Business` record owns a reusable `BusinessPassport`.
-8. An `EventParticipant` references a business and exposes an event projection of approved Passport data.
+7. A global `Business` record owns one reusable Commercial Profile. The M1/M2 database identifier `BusinessPassport` is a legacy implementation name; M2.5 will rename application/domain types while preserving migration safety.
+8. An `EventParticipant` references a business and exposes an event projection of approved Commercial Profile data.
 9. Extracted claims remain private drafts until an authorised owner approves them.
 10. Uploaded documents are private by default.
 11. PostgreSQL is the database and prototype search engine.
@@ -42,7 +42,7 @@ The work is divided into four usable releases. A release gate authorises field u
 
 | Release | Purpose | Target state |
 |---|---|---|
-| R0: Booth Discovery | Validate the Passport conversation with exhibitors | Pre-drafted Passport, owner review, public profile, QR, and honest opportunity demonstration |
+| R0: Booth Discovery | Validate the Commercial Profile conversation with exhibitors | Pre-drafted Commercial Profile, owner review, public profile, QR, and honest opportunity demonstration |
 | R1: Assisted Live Trial | Process real booth interactions | Visitor intent, manual lead capture, consent, inbox, status, basic analytics, and retry-safe mobile flow |
 | R2: Organiser Pilot | Onboard a complete event cohort | CSV import, business matching, event hall, exhibitor activation, organiser dashboard, team workflow, and event reporting |
 | R3: Complete Prototype | Deliver every feature in `agent.md` | Full visibility, evidence, private documents, cross-event search, comparison, offers, requirements, advanced request workflow, and between-event analytics |
@@ -1030,6 +1030,30 @@ R0 Booth Discovery gate:
 - Until the production-document gate is approved, R0 uses public corporate sources and demonstration documents only; it does not accept private company documents into production storage.
 - Authentication, claim, invitation, upload, and ingestion throttles pass abuse tests.
 
+### Milestone 2.5: Frontend, Digital Booth, and UX Refinement
+
+Estimated effort: 22 to 28 working days for one experienced full-stack engineer, including founder review gates.
+
+The detailed, approval-gated plan is in [`FRONTEND_UI_UX_REFINEMENT_PLAN.md`](FRONTEND_UI_UX_REFINEMENT_PLAN.md). Milestone 3 does not start until this corrective milestone passes.
+
+Deliverables:
+
+- An intentional Ares Commercial Infrastructure design direction, token system, typography, responsive grid, component states, and public/authenticated product shells.
+- An Ares-inspired landing page with original illustrations and mild, landing-only GSAP storytelling that clearly explains the permanent Commercial Profile and presents exhibitions as the go-to-market entry gate.
+- A client-ready public Commercial Profile/digital booth with real approved business media, structured-data visuals, clear evidence/freshness, coherent rich and sparse states, and a stable Business Graph interaction grammar.
+- A guarded company-brand layer with safe theme derivation from approved logos/websites, curated fonts, layout variants, section ordering, density, media treatments, and motion choices.
+- A typed, versioned booth-theme schema and feature-key boundary for future premium customisation without adding payments or billing.
+- A guided mobile-first owner workspace with public preview, understandable visibility controls, media editing, review/publish safety, and task-focused navigation.
+- Mobile-first interactive booth patterns including the Profile Spine index, semantic product/media rails, detail sheets, accessible media viewer, compact summaries, and direct section access instead of an endless flat-card page.
+- Human-readable evidence proposal comparison that replaces raw JSON while preserving provenance and draft-only extraction.
+- Purposeful CSS-first product motion with isolated landing-page GSAP, complete loading/empty/error/success states, reduced-motion support, keyboard access, and responsive verification.
+- Minimal authorised business-media support with private-by-default upload, explicit approval, alt text, attribution, validation, scanning, retention, and public-projection tests.
+- Visual-regression coverage and a seven-minute client/booth demonstration rehearsal using realistic approved content.
+
+Exit gate:
+
+- Founder approval gates 1–6 and every measurable criterion in the detailed refinement plan pass on mobile and desktop. The product communicates the reusable Commercial Profile within the first viewport, the public digital booth is presentation-ready and meaningfully company-branded, and the full owner path from evidence review through customisation, publish, and share can be demonstrated without operator explanation or privacy ambiguity.
+
 ### Milestone 3: Discovery, Search, and Comparison
 
 Estimated effort: 2 weeks.
@@ -1170,6 +1194,10 @@ R3 Complete Prototype gate:
 | Structured draft extraction | M2 | R0 |
 | Owner approval before publication | M1, M2 | R0 |
 | Capabilities, products, services, offers, requirements | M1 | R0 |
+| Professional design system and client-ready Commercial Profile/digital booth | M2.5 | R0 |
+| Approved business images and structured-data visuals | M2.5 | R0 |
+| Guarded company booth theming and layout customisation | M2.5 | R0 foundation; premium packaging later |
+| Animated public product explanation | M2.5 | R0 |
 | Evidence and freshness | M6 | R3 |
 | Shareable URL and QR | M1 | R0 |
 | Curated exhibition hall | M5 | R2 |
@@ -1180,7 +1208,7 @@ R3 Complete Prototype gate:
 | Organiser dashboard | M5, M7 | R2 |
 | CSV import and export | M5, M7 | R2 |
 | Business and event analytics | M7 | R2, R3 |
-| Mobile-first responsive interface | All | All |
+| Mobile-first responsive interface | M2.5 foundation, then every feature milestone | All |
 | Cross-event marketplace discovery | M3, M4, M7 | R3 |
 | Commercial relationship history | M4 | R1 onward |
 
@@ -1356,20 +1384,20 @@ These are planning ranges, not promises.
 
 ### Two experienced full-time engineers
 
-- R0 Booth Discovery: approximately 4 to 5 weeks.
-- R1 Assisted Live Trial: approximately 7 to 9 weeks cumulative.
-- R2 Organiser Pilot: approximately 11 to 13 weeks cumulative.
-- R3 Complete Prototype: approximately 14 to 17 weeks cumulative.
+- R0 Booth Discovery: approximately 7 to 9 weeks.
+- R1 Assisted Live Trial: approximately 10 to 13 weeks cumulative.
+- R2 Organiser Pilot: approximately 14 to 17 weeks cumulative.
+- R3 Complete Prototype: approximately 17 to 22 weeks cumulative.
 
 ### One experienced full-time engineer
 
-- Complete prototype: approximately 20 to 26 weeks.
+- Complete prototype: approximately 25 to 33 weeks.
 
 ### Three engineers with product/design support
 
-- Complete prototype: approximately 10 to 14 weeks, assuming clear decisions and no customer-specific expansion.
+- Complete prototype: approximately 13 to 18 weeks, assuming clear decisions and no customer-specific expansion.
 
-The largest schedule risks are extraction quality, field-level authorisation, event-day offline behaviour, duplicate-business resolution, and private-document handling.
+The largest schedule risks are extraction quality, field-level authorisation, event-day offline behaviour, duplicate-business resolution, private-document handling, access to credible approved company media, booth-theme complexity, landing-animation performance, and late visual-direction changes after the Milestone 2.5 vertical-slice gates.
 
 ## 19. Risk Register
 
@@ -1377,6 +1405,9 @@ The largest schedule risks are extraction quality, field-level authorisation, ev
 |---|---|---|---|
 | Exhibitors praise the demo but do not claim profiles | High | High | Count only behavioural commitments; predefine Stage 0 gate |
 | Product is mistaken for a lead scanner | High | High | Lead every demonstration with reusable Passport and between-event value |
+| First-meeting interface appears generic or unfinished | High | High | Complete M2.5 before M3; approve a distinctive design direction, realistic digital booth, measurable UI quality gates, and client rehearsal |
+| Company booth customisation breaks consistency or accessibility | Medium | High | Two-layer design system, versioned theme schema, semantic token compiler, contrast enforcement, locked trust/interaction layer, and publication preview |
+| Landing animation harms mobile performance or comprehension | Medium | High | Isolate and lazy-load GSAP, avoid scroll hijacking/mobile pinning, preserve server-rendered content, provide reduced/static states, and enforce budgets |
 | Duplicate business identities accumulate | High | High | Match review queue, reversible canonical aliases, conflict checks, and no automatic activation |
 | Private data leaks through search or exports | Medium | Critical | Dedicated public projections, policy service, adversarial tests |
 | Extraction publishes false claims | Medium | Critical | Draft-only extraction, provenance, explicit approval |
@@ -1429,25 +1460,27 @@ A feature is done only when:
 8. Operational support and retry behaviour are documented.
 9. No private data appears in logs, search, analytics, or exports without policy.
 10. Acceptance criteria are demonstrated with realistic data.
+11. User-visible work follows the approved design system and includes deliberate responsive, loading, empty, error, success, and reduced-motion states.
+12. Client-facing screens contain no raw JSON, broken characters, unexplained internal enums, placeholder claims, or non-working future actions.
 
 The full prototype is done only when the traceability matrix has no incomplete row.
 
 ## 22. Immediate Engineering Sequence
 
-The first ten implementation tasks after plan approval are:
+Milestones 0–2 established the functional foundation. The next implementation sequence is:
 
-1. Initialise Git and establish the protected main-branch workflow if this folder is intended to become the repository.
-2. Scaffold Next.js, TypeScript, pnpm, PostgreSQL, Prisma, Vitest, Playwright, linting, and CI.
-3. Write architecture decision records for authentication, storage, jobs, extraction, and deployment.
-4. Implement User, Organisation, OrganisationMembership, OrganisationRoleAssignment, Business, PlatformOperatorGrant, PlatformActionApproval, and typed authorisation foundations.
-5. Implement Passport draft, approval, revision, and public projection models.
-6. Build the manual Passport editor and mobile owner-review workflow before extraction.
-7. Add private uploads and the extraction job skeleton using a fake provider.
-8. Add public Passport URLs and QR generation.
-9. Seed realistic companies in the selected initial vertical.
-10. Run an internal R0 rehearsal from pre-draft through owner approval and booth demonstration.
+1. Obtain founder approval of the Milestone 2.5 scope, quality bar, effort, and review gates.
+2. Audit the live routes, components, content, states, and responsive behaviour; record annotated defects.
+3. Produce the Ares Commercial Infrastructure visual direction, constrained alternative, typography and colour studies, original landing storyboard, and Profile Spine concept.
+4. Approve the content hierarchy and mobile/desktop flows for the landing page, public Commercial Profile, owner workspace, and evidence review.
+5. Implement design tokens, fonts, product shells, responsive primitives, and complete component states.
+6. Build and review the animated landing-page vertical slice, including static/reduced-motion states and performance evidence.
+7. Build the adaptive public Commercial Profile vertical slice, guarded booth customiser, and mobile interaction system with realistic approved company media.
+8. Implement the guided owner editor, exact public preview, visibility safety, media controls, and structured evidence comparison.
+9. Verify accessibility, reduced motion, responsive layouts, theme safety, public-projection safety, performance, and visual regression; rehearse the seven-minute client path and close every P0 defect.
+10. Begin Milestone 3 search and comparison using the approved design foundation.
 
-Do not start the event, marketplace, or analytics dashboards before the Business and Passport invariants are covered by tests.
+Do not start Milestone 3, event, marketplace, or analytics screens before the Milestone 2.5 exit gate and existing Business/Passport invariant tests pass.
 
 ## 23. Required Non-Code Work
 
@@ -1518,7 +1551,7 @@ None of these decisions changes the Passport-first architecture.
 | CEO Review | `/plan-ceo-review` | Scope and strategy | 0 | NOT RUN | Product strategy was reviewed through gstack office hours instead |
 | Codex Review | `/codex review` | Independent second opinion | 3 | CLEAR | 7 outside findings resolved; final focused re-check returned CLEAR |
 | Eng Review | `/plan-eng-review` | Architecture and tests | 1 | CLEAR | 14 findings resolved: architecture 8, code quality 2, tests 2, performance 2 |
-| Design Review | `/plan-design-review` | UI and UX gaps | 0 | NOT RUN | No interface exists yet |
+| Design Review | `/plan-design-review` | UI and UX gaps | 0 | REQUIRED BEFORE M3 | Live M2 rehearsal exposed visual identity, hierarchy, evidence-review, visibility-comprehension, media, and client-presentation gaps; M2.5 now contains the corrective review gates |
 | DX Review | `/plan-devex-review` | Developer-experience gaps | 0 | NOT RUN | Run after the application scaffold exists |
 
 **ENG SUMMARY:** Full scope accepted as-is. Test coverage diagram and named test artifact produced. Explicit exclusions, current workspace state, failure modes, operational gates, and non-code work are written. No TODO deferrals, unresolved decisions, or critical gaps remain.
@@ -1527,6 +1560,6 @@ None of these decisions changes the Passport-first architecture.
 
 **CROSS-MODEL:** The internal and outside reviews converged after every outside finding was approved, incorporated, and re-checked.
 
-**VERDICT:** ENG + CODEX CLEARED. Ready for prototype implementation.
+**VERDICT:** ENG + CODEX CLEARED FOR THE FUNCTIONAL FOUNDATION. MILESTONE 2.5 DESIGN APPROVAL IS REQUIRED BEFORE M3.
 
 NO UNRESOLVED DECISIONS

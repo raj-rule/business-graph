@@ -52,6 +52,7 @@ async function cloneRevision(
       summary: source.summary,
       websiteUrl: source.websiteUrl,
       overviewVisibility: source.overviewVisibility,
+      presentationTheme: source.presentationTheme ?? undefined,
       createdById: actorUserId,
       capabilities: {
         create: source.capabilities.map((capability) => ({
@@ -162,7 +163,7 @@ export async function savePassportDraft(
   });
   const draft = passport.draftRevision;
   if (!draft || draft.state !== "DRAFT")
-    throw new Error("No editable Passport draft exists");
+    throw new Error("No editable Commercial Profile draft exists");
 
   return prisma.$transaction(async (transaction) => {
     const oldDraftOfferIds = draft.selectedOffers
@@ -198,6 +199,12 @@ export async function savePassportDraft(
     const updated = await transaction.passportRevision.update({
       where: { id: draft.id },
       data: {
+        ...(input.presentationTheme
+          ? {
+              presentationTheme:
+                input.presentationTheme as Prisma.InputJsonValue,
+            }
+          : {}),
         headline: input.headline,
         summary: input.summary,
         websiteUrl: input.websiteUrl,
@@ -300,13 +307,15 @@ export async function submitPassportForReview(
   const passport = await prisma.businessPassport.findUniqueOrThrow({
     where: { businessId },
   });
-  if (!passport.draftRevisionId) throw new Error("No Passport draft exists");
+  if (!passport.draftRevisionId)
+    throw new Error("No Commercial Profile draft exists");
   assertPassportRevisionTransition("DRAFT", "IN_REVIEW");
   const changed = await prisma.passportRevision.updateMany({
     where: { id: passport.draftRevisionId, state: "DRAFT" },
     data: { state: "IN_REVIEW" },
   });
-  if (changed.count !== 1) throw new Error("Passport draft is not editable");
+  if (changed.count !== 1)
+    throw new Error("Commercial Profile draft is not editable");
   return passport.draftRevisionId;
 }
 
@@ -324,7 +333,8 @@ export async function returnPassportToDraft(
   const passport = await prisma.businessPassport.findUniqueOrThrow({
     where: { businessId },
   });
-  if (!passport.draftRevisionId) throw new Error("No Passport draft exists");
+  if (!passport.draftRevisionId)
+    throw new Error("No Commercial Profile draft exists");
   assertPassportRevisionTransition("IN_REVIEW", "DRAFT");
   await prisma.passportRevision.update({
     where: { id: passport.draftRevisionId },
@@ -353,7 +363,7 @@ export async function approvePassportRevision(
     });
     const draft = passport.draftRevision;
     if (!draft || draft.state !== "IN_REVIEW")
-      throw new Error("Passport is not ready for approval");
+      throw new Error("Commercial Profile is not ready for approval");
     assertPassportRevisionTransition("IN_REVIEW", "APPROVED");
 
     const currentOwner = await transaction.organisationMembership.findFirst({
@@ -368,7 +378,9 @@ export async function approvePassportRevision(
       select: { id: true },
     });
     if (!currentOwner)
-      throw new Error("A current owner or admin must approve the Passport");
+      throw new Error(
+        "A current owner or admin must approve the Commercial Profile",
+      );
 
     const snapshotValue = {
       revisionNumber: draft.revisionNumber,
@@ -378,6 +390,7 @@ export async function approvePassportRevision(
         websiteUrl: draft.websiteUrl,
         visibility: draft.overviewVisibility,
       },
+      presentationTheme: draft.presentationTheme,
       capabilities: draft.capabilities.map((item) => ({
         name: item.name,
         description: item.description,
@@ -489,7 +502,9 @@ export async function publishPassport(
       where: { businessId },
     });
     if (!passport.currentApprovedRevisionId)
-      throw new Error("Approve a Passport revision before publishing");
+      throw new Error(
+        "Approve a Commercial Profile revision before publishing",
+      );
     const owner = await transaction.organisationMembership.findFirst({
       where: {
         organisationId: business.organisationId,
@@ -553,10 +568,10 @@ export async function revisePassport(
       where: { businessId },
     });
     if (passport.draftRevisionId)
-      throw new Error("A mutable Passport draft already exists");
+      throw new Error("A mutable Commercial Profile draft already exists");
     const sourceId = sourceRevisionId ?? passport.currentApprovedRevisionId;
     if (!sourceId)
-      throw new Error("No approved Passport revision is available");
+      throw new Error("No approved Commercial Profile revision is available");
     const source = await transaction.passportRevision.findFirstOrThrow({
       where: {
         id: sourceId,

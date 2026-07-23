@@ -20,6 +20,9 @@ coverage/
 
 # local services and tooling
 .minio/
+.private-storage/
+.obsidian/
+graphify-out/
 *.log
 *.tsbuildinfo
 

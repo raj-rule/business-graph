@@ -150,6 +150,53 @@ enum OutboxJobState {
   RUNNING
   SUCCEEDED
   FAILED
+  DEAD_LETTER
+}
+
+enum EvidenceSourceKind {
+  WEBSITE
+  DOCUMENT
+}
+
+enum EvidenceType {
+  WEBSITE
+  BROCHURE
+  CATALOGUE
+  COMPANY_PROFILE
+  OTHER
+}
+
+enum MalwareScanState {
+  PENDING
+  CLEAN
+  REJECTED
+  FAILED
+  NOT_REQUIRED
+}
+
+enum ExtractionState {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum EvidenceVerificationState {
+  UNVERIFIED
+  SOURCE_SUPPORTED
+  OWNER_APPROVED
+}
+
+enum ProvenanceApprovalState {
+  PROPOSED
+  ACCEPTED
+  IGNORED
+  CONFLICT
+}
+
+enum ProposedFieldOperation {
+  ADD
+  REPLACE
 }
 
 model User {
@@ -161,20 +208,22 @@ model User {
   updatedAt       DateTime  @updatedAt
 
   memberships          OrganisationMembership[]
-  platformGrants       PlatformOperatorGrant[]  @relation("OperatorGrantUser")
-  issuedGrants         PlatformOperatorGrant[]  @relation("OperatorGrantIssuer")
-  revokedGrants        PlatformOperatorGrant[]  @relation("OperatorGrantRevoker")
-  requestedActions     PlatformActionApproval[] @relation("PlatformActionRequester")
-  approvedActions      PlatformActionApproval[] @relation("PlatformActionApprover")
+  platformGrants       PlatformOperatorGrant[]   @relation("OperatorGrantUser")
+  issuedGrants         PlatformOperatorGrant[]   @relation("OperatorGrantIssuer")
+  revokedGrants        PlatformOperatorGrant[]   @relation("OperatorGrantRevoker")
+  requestedActions     PlatformActionApproval[]  @relation("PlatformActionRequester")
+  approvedActions      PlatformActionApproval[]  @relation("PlatformActionApprover")
   magicLinks           MagicLinkToken[]
   authSessions         AuthSession[]
-  businessClaims       BusinessClaim[]          @relation("BusinessClaimClaimant")
-  reviewedClaims       BusinessClaim[]          @relation("BusinessClaimReviewer")
-  ownerConfirmations   BusinessClaim[]          @relation("BusinessClaimExistingOwner")
-  createdRevisions     PassportRevision[]       @relation("PassportRevisionCreator")
-  approvedRevisions    PassportRevision[]       @relation("PassportRevisionApprover")
-  approvedOffers       Offer[]                  @relation("OfferApprover")
-  approvedRequirements Requirement[]            @relation("RequirementApprover")
+  businessClaims       BusinessClaim[]           @relation("BusinessClaimClaimant")
+  reviewedClaims       BusinessClaim[]           @relation("BusinessClaimReviewer")
+  ownerConfirmations   BusinessClaim[]           @relation("BusinessClaimExistingOwner")
+  createdRevisions     PassportRevision[]        @relation("PassportRevisionCreator")
+  approvedRevisions    PassportRevision[]        @relation("PassportRevisionApprover")
+  approvedOffers       Offer[]                   @relation("OfferApprover")
+  uploadedEvidence     EvidenceDocument[]        @relation("EvidenceUploader")
+  reviewedProvenance   PassportFieldProvenance[] @relation("ProvenanceReviewer")
+  approvedRequirements Requirement[]             @relation("RequirementApprover")
   dataSubjectRequests  DataSubjectRequest[]
   auditEvents          AuditEvent[]
 }
@@ -249,13 +298,15 @@ model Business {
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
-  organisation Organisation         @relation(fields: [organisationId], references: [id], onDelete: Restrict)
-  identifiers  BusinessIdentifier[]
-  claims       BusinessClaim[]
-  passport     BusinessPassport?
-  offers       Offer[]
-  requirements Requirement[]
-  auditEvents  AuditEvent[]
+  organisation      Organisation              @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  identifiers       BusinessIdentifier[]
+  claims            BusinessClaim[]
+  passport          BusinessPassport?
+  offers            Offer[]
+  requirements      Requirement[]
+  evidenceDocuments EvidenceDocument[]
+  fieldProvenance   PassportFieldProvenance[]
+  auditEvents       AuditEvent[]
 
   @@index([status])
   @@index([industry, city])
@@ -430,6 +481,7 @@ model PassportRevision {
   createdById        String                @db.Uuid
   approvedById       String?               @db.Uuid
   approvedAt         DateTime?
+  presentationTheme  Json?
   structuredSnapshot Json?
   checksum           String?               @db.Char(64)
   createdAt          DateTime              @default(now())
@@ -445,6 +497,7 @@ model PassportRevision {
   productsOrServices    ProductOrService[]
   selectedOffers        PassportRevisionOffer[]
   selectedRequirements  PassportRevisionRequirement[]
+  fieldProvenance       PassportFieldProvenance[]
 
   @@unique([passportId, revisionNumber])
   @@index([passportId, state])
@@ -586,10 +639,76 @@ model OutboxJob {
   idempotencyKey String         @unique @db.VarChar(240)
   payload        Json
   state          OutboxJobState @default(PENDING)
+  schemaVersion  Int            @default(1)
+  traceId        String         @default(uuid()) @db.Uuid
   attempts       Int            @default(0)
+  maxAttempts    Int            @default(5)
   availableAt    DateTime       @default(now())
+  lockedAt       DateTime?
+  leaseExpiresAt DateTime?
+  lastErrorCode  String?        @db.VarChar(120)
   createdAt      DateTime       @default(now())
   completedAt    DateTime?
+  failedAt       DateTime?
 
   @@index([state, availableAt])
+  @@index([state, leaseExpiresAt])
+}
+
+model EvidenceDocument {
+  id                 String                    @id @default(uuid()) @db.Uuid
+  businessId         String                    @db.Uuid
+  uploadedById       String                    @db.Uuid
+  sourceKind         EvidenceSourceKind
+  sourceUrl          String?                   @db.VarChar(2048)
+  storageKey         String?                   @unique @db.VarChar(500)
+  originalFilename   String?                   @db.VarChar(240)
+  mediaType          String                    @db.VarChar(160)
+  size               Int
+  sha256             String                    @db.Char(64)
+  evidenceType       EvidenceType
+  isDemonstration    Boolean                   @default(false)
+  malwareScanState   MalwareScanState          @default(PENDING)
+  extractionState    ExtractionState           @default(PENDING)
+  verificationState  EvidenceVerificationState @default(UNVERIFIED)
+  metadataVisibility Visibility                @default(PRIVATE)
+  documentVisibility Visibility                @default(PRIVATE)
+  extractedText      String?                   @db.Text
+  failureCode        String?                   @db.VarChar(120)
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
+
+  business   Business                  @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  uploadedBy User                      @relation("EvidenceUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  provenance PassportFieldProvenance[]
+
+  @@unique([businessId, sha256])
+  @@index([businessId, createdAt])
+  @@index([extractionState, updatedAt])
+}
+
+model PassportFieldProvenance {
+  id                   String                  @id @default(uuid()) @db.Uuid
+  businessId           String                  @db.Uuid
+  evidenceDocumentId   String                  @db.Uuid
+  targetRevisionId     String?                 @db.Uuid
+  targetField          String                  @db.VarChar(120)
+  operation            ProposedFieldOperation
+  proposedValue        Json
+  sourceExcerpt        String                  @db.Text
+  sourceLocation       String                  @db.VarChar(240)
+  extractionConfidence Float
+  approvalState        ProvenanceApprovalState @default(PROPOSED)
+  approvedById         String?                 @db.Uuid
+  approvedAt           DateTime?
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+
+  business         Business          @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  evidenceDocument EvidenceDocument  @relation(fields: [evidenceDocumentId], references: [id], onDelete: Cascade)
+  targetRevision   PassportRevision? @relation(fields: [targetRevisionId], references: [id], onDelete: SetNull)
+  approvedBy       User?             @relation("ProvenanceReviewer", fields: [approvedById], references: [id], onDelete: Restrict)
+
+  @@unique([evidenceDocumentId, targetField])
+  @@index([businessId, approvalState, createdAt])
 }
